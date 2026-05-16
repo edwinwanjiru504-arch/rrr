@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eddy HELB Cyber Pro</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+    font-family:system-ui;
+    background:#09090b;
+    color:white;
+}
+
+.glass{
+    background:rgba(24,24,27,.7);
+    backdrop-filter:blur(20px);
+}
+
+canvas{
+    image-rendering:high-quality;
+}
+
+::-webkit-scrollbar{
+    width:6px;
+}
+
+::-webkit-scrollbar-thumb{
+    background:#3b82f6;
+    border-radius:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="max-w-7xl mx-auto p-5">
+
+<!-- HEADER -->
+<div class="flex flex-col md:flex-row justify-between items-center gap-5 mb-10">
+
+<div>
+<h1 class="text-5xl font-black text-blue-400">
+Eddy HELB Cyber Pro
+</h1>
+
+<p class="text-zinc-400 mt-2">
+Passport • PDF • HELB Tools • AI Assistance
+</p>
+</div>
+
+<div class="bg-zinc-900 px-6 py-3 rounded-2xl border border-zinc-800">
+<span id="status">Ready</span>
+</div>
+
+</div>
+
+<!-- TABS -->
+<div class="flex overflow-auto gap-3 mb-8">
+
+<button onclick="showTab(0)" class="tabBtn bg-blue-600 px-6 py-3 rounded-2xl whitespace-nowrap">
+📸 Passport
+</button>
+
+<button onclick="showTab(1)" class="tabBtn bg-zinc-800 px-6 py-3 rounded-2xl whitespace-nowrap">
+✂️ Crop
+</button>
+
+<button onclick="showTab(2)" class="tabBtn bg-zinc-800 px-6 py-3 rounded-2xl whitespace-nowrap">
+🖼️ Images → PDF
+</button>
+
+<button onclick="showTab(3)" class="tabBtn bg-zinc-800 px-6 py-3 rounded-2xl whitespace-nowrap">
+🗜️ Compress
+</button>
+
+<button onclick="showTab(4)" class="tabBtn bg-zinc-800 px-6 py-3 rounded-2xl whitespace-nowrap">
+🎨 White BG
+</button>
+
+</div>
+
+<!-- PASSPORT -->
+<div id="tab0" class="tab glass rounded-3xl p-8 border border-zinc-800">
+
+<input type="file" id="photoInput" accept="image/*" class="hidden">
+
+<button onclick="photoInput.click()"
+class="w-full py-16 border-2 border-dashed border-zinc-700 rounded-3xl hover:border-blue-500 transition text-xl">
+Upload Passport Photo
+</button>
+
+<div id="passportArea" class="hidden mt-10">
+
+<div class="grid lg:grid-cols-2 gap-10">
+
+<div>
+<h2 class="text-xl font-bold mb-4">Original Photo</h2>
+
+<img id="originalPreview"
+class="rounded-3xl max-h-[500px] w-full object-contain border border-zinc-800">
+</div>
+
+<div>
+
+<h2 class="text-xl font-bold mb-4">
+HELB Passport Preview (300×250)
+</h2>
+
+<div class="bg-white rounded-3xl p-5 inline-block">
+<canvas id="passportCanvas" width="300" height="250"
+class="rounded-2xl border-4 border-blue-500"></canvas>
+</div>
+
+<div class="mt-6 space-y-5">
+
+<div>
+<label class="block mb-2 font-semibold">
+Zoom
+</label>
+
+<input type="range" id="zoomRange"
+min="1"
+max="3"
+step="0.1"
+value="1.2"
+class="w-full"
+oninput="drawPassport()">
+</div>
+
+<div>
+<label class="block mb-2 font-semibold">
+Quality
+</label>
+
+<input type="range" id="qualityRange"
+min="0.1"
+max="1"
+step="0.1"
+value="0.9"
+class="w-full">
+</div>
+
+<div class="grid grid-cols-2 gap-4">
+
+<button onclick="drawPassport()"
+class="bg-blue-600 hover:bg-blue-700 py-4 rounded-2xl font-bold">
+Generate
+</button>
+
+<button onclick="downloadPassport()"
+class="bg-emerald-600 hover:bg-emerald-700 py-4 rounded-2xl font-bold">
+Download
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- CROP -->
+<div id="tab1" class="tab hidden glass rounded-3xl p-8 border border-zinc-800">
+
+<input type="file" id="cropInput" accept="image/*" class="hidden">
+
+<button onclick="cropInput.click()"
+class="w-full py-16 border-2 border-dashed border-zinc-700 rounded-3xl hover:border-violet-500 transition text-xl">
+Upload Image To Crop
+</button>
+
+<div id="cropArea" class="hidden mt-10">
+
+<div class="grid lg:grid-cols-2 gap-10">
+
+<div>
+<canvas id="cropCanvas" width="500" height="500"
+class="rounded-3xl border border-zinc-700 bg-black"></canvas>
+</div>
+
+<div class="space-y-6">
+
+<div>
+<label class="block mb-2">Zoom</label>
+
+<input type="range" id="cropZoom"
+min="0.5"
+max="4"
+step="0.1"
+value="1"
+class="w-full"
+oninput="updateCrop()">
+</div>
+
+<div>
+<label class="block mb-2">Move Left/Right</label>
+
+<input type="range" id="moveX"
+min="-300"
+max="300"
+value="0"
+class="w-full"
+oninput="updateCrop()">
+</div>
+
+<div>
+<label class="block mb-2">Move Up/Down</label>
+
+<input type="range" id="moveY"
+min="-300"
+max="300"
+value="0"
+class="w-full"
+oninput="updateCrop()">
+</div>
+
+<button onclick="downloadCrop()"
+class="w-full bg-violet-600 hover:bg-violet-700 py-5 rounded-2xl font-bold">
+Download Cropped
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- PDF -->
+<div id="tab2" class="tab hidden glass rounded-3xl p-8 border border-zinc-800">
+
+<input type="file" id="pdfImages" multiple accept="image/*" class="hidden">
+
+<button onclick="pdfImages.click()"
+class="w-full py-16 border-2 border-dashed border-zinc-700 rounded-3xl hover:border-emerald-500 transition text-xl">
+Select Images
+</button>
+
+<div class="mt-8 grid md:grid-cols-2 gap-5">
+
+<select id="layoutMode"
+class="bg-zinc-800 p-5 rounded-2xl">
+<option value="1">1 Picture Per Page</option>
+<option value="2">2 Pictures Per Page</option>
+<option value="4">4 Pictures Per Page</option>
+</select>
+
+<button onclick="generatePDF()"
+class="bg-emerald-600 hover:bg-emerald-700 rounded-2xl font-bold">
+Generate PDF
+</button>
+
+</div>
+
+</div>
+
+<!-- COMPRESS -->
+<div id="tab3" class="tab hidden glass rounded-3xl p-8 border border-zinc-800">
+
+<input type="file" id="compressInput" accept="image/*" class="hidden">
+
+<button onclick="compressInput.click()"
+class="w-full py-16 border-2 border-dashed border-zinc-700 rounded-3xl hover:border-amber-500 transition text-xl">
+Upload Image To Compress
+</button>
+
+<div id="compressArea" class="hidden mt-10">
+
+<div class="space-y-5">
+
+<div>
+<label class="block mb-2 font-semibold">
+Target Size
+</label>
+
+<select id="targetSize"
+class="w-full bg-zinc-800 p-4 rounded-2xl">
+<option value="100">100KB</option>
+<option value="200">200KB</option>
+<option value="300">300KB</option>
+<option value="500">500KB</option>
+</select>
+</div>
+
+<button onclick="compressImage()"
+class="w-full bg-amber-500 hover:bg-amber-600 py-5 rounded-2xl font-bold">
+Compress & Download
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- BG -->
+<div id="tab4" class="tab hidden glass rounded-3xl p-8 border border-zinc-800">
+
+<input type="file" id="bgInput" accept="image/*" class="hidden">
+
+<button onclick="bgInput.click()"
+class="w-full py-16 border-2 border-dashed border-zinc-700 rounded-3xl hover:border-pink-500 transition text-xl">
+Upload Image
+</button>
+
+<div id="bgArea" class="hidden mt-10">
+
+<div class="grid lg:grid-cols-2 gap-10">
+
+<div>
+<img id="bgPreview"
+class="rounded-3xl border border-zinc-800">
+</div>
+
+<div>
+
+<canvas id="bgCanvas"
+width="500"
+height="500"
+class="bg-white rounded-3xl"></canvas>
+
+<div class="mt-5 grid grid-cols-2 gap-4">
+
+<button onclick="whiteBackground()"
+class="bg-pink-600 hover:bg-pink-700 py-4 rounded-2xl font-bold">
+Make White BG
+</button>
+
+<button onclick="downloadBG()"
+class="bg-emerald-600 hover:bg-emerald-700 py-4 rounded-2xl font-bold">
+Download
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let uploadedImage = null;
+let cropImage = null;
+let bgImage = null;
+
+function setStatus(text){
+document.getElementById("status").innerText = text;
+}
+
+function showTab(n){
+
+document.querySelectorAll(".tab").forEach(tab=>{
+tab.classList.add("hidden");
+});
+
+document.getElementById("tab"+n).classList.remove("hidden");
+
+document.querySelectorAll(".tabBtn").forEach(btn=>{
+btn.classList.remove("bg-blue-600");
+btn.classList.add("bg-zinc-800");
+});
+
+document.querySelectorAll(".tabBtn")[n].classList.remove("bg-zinc-800");
+document.querySelectorAll(".tabBtn")[n].classList.add("bg-blue-600");
+}
+
+photoInput.onchange = e=>{
+
+const file = e.target.files[0];
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = ev=>{
+
+uploadedImage = new Image();
+
+uploadedImage.onload = ()=>{
+
+passportArea.classList.remove("hidden");
+
+originalPreview.src = ev.target.result;
+
+drawPassport();
+
+setStatus("Photo Loaded");
+
+};
+
+uploadedImage.src = ev.target.result;
+
+};
+
+reader.readAsDataURL(file);
+
+};
+
+function drawPassport(){
+
+if(!uploadedImage) return;
+
+const canvas = document.getElementById("passportCanvas");
+const ctx = canvas.getContext("2d");
+
+ctx.clearRect(0,0,300,250);
+
+const zoom = parseFloat(zoomRange.value);
+
+const scale = Math.max(
+300/uploadedImage.width,
+250/uploadedImage.height
+) * zoom;
+
+const w = uploadedImage.width * scale;
+const h = uploadedImage.height * scale;
+
+const x = (300 - w)/2;
+const y = (250 - h)/2;
+
+ctx.drawImage(uploadedImage,x,y,w,h);
+
+ctx.strokeStyle="#2563eb";
+ctx.lineWidth=4;
+ctx.strokeRect(0,0,300,250);
+
+setStatus("Passport Generated");
+
+}
+
+function downloadPassport(){
+
+const quality = parseFloat(qualityRange.value);
+
+const link = document.createElement("a");
+
+link.download = "HELB_Passport.jpg";
+
+link.href = passportCanvas.toDataURL("image/jpeg",quality);
+
+link.click();
+
+}
+
+cropInput.onchange = e=>{
+
+const file = e.target.files[0];
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = ev=>{
+
+cropImage = new Image();
+
+cropImage.onload = ()=>{
+
+cropArea.classList.remove("hidden");
+
+updateCrop();
+
+};
+
+cropImage.src = ev.target.result;
+
+};
+
+reader.readAsDataURL(file);
+
+};
+
+function updateCrop(){
+
+if(!cropImage) return;
+
+const canvas = cropCanvas;
+const ctx = canvas.getContext("2d");
+
+ctx.clearRect(0,0,500,500);
+
+const zoom = parseFloat(cropZoom.value);
+
+const moveXVal = parseInt(moveX.value);
+const moveYVal = parseInt(moveY.value);
+
+const w = cropImage.width * zoom;
+const h = cropImage.height * zoom;
+
+ctx.drawImage(
+cropImage,
+(500-w)/2 + moveXVal,
+(500-h)/2 + moveYVal,
+w,h
+);
+
+}
+
+function downloadCrop(){
+
+const link = document.createElement("a");
+
+link.download = "Cropped_Image.jpg";
+
+link.href = cropCanvas.toDataURL("image/jpeg",0.95);
+
+link.click();
+
+}
+
+let pdfFiles = [];
+
+pdfImages.onchange = e=>{
+pdfFiles = [...e.target.files];
+setStatus(pdfFiles.length + " images selected");
+};
+
+async function generatePDF(){
+
+if(pdfFiles.length===0) return;
+
+const { jsPDF } = window.jspdf;
+
+const pdf = new jsPDF();
+
+const layout = parseInt(layoutMode.value);
+
+let position = 0;
+
+for(let i=0;i<pdfFiles.length;i++){
+
+const file = pdfFiles[i];
+
+const data = await new Promise(resolve=>{
+
+const reader = new FileReader();
+
+reader.onload = ()=>resolve(reader.result);
+
+reader.readAsDataURL(file);
+
+});
+
+const positions = {
+
+1:[
+{x:15,y:20,w:180,h:220}
+],
+
+2:[
+{x:15,y:20,w:80,h:100},
+{x:110,y:20,w:80,h:100}
+],
+
+4:[
+{x:10,y:20,w:80,h:90},
+{x:110,y:20,w:80,h:90},
+{x:10,y:120,w:80,h:90},
+{x:110,y:120,w:80,h:90}
+]
+
+};
+
+const pos = positions[layout][position % layout];
+
+pdf.addImage(data,"JPEG",pos.x,pos.y,pos.w,pos.h);
+
+position++;
+
+if(position % layout === 0 && i !== pdfFiles.length-1){
+pdf.addPage();
+}
+
+}
+
+pdf.save("HELB_Documents.pdf");
+
+setStatus("PDF Generated");
+
+}
+
+compressInput.onchange = e=>{
+window.compressFile = e.target.files[0];
+compressArea.classList.remove("hidden");
+};
+
+function compressImage(){
+
+if(!window.compressFile) return;
+
+const reader = new FileReader();
+
+reader.onload = ev=>{
+
+const img = new Image();
+
+img.onload = ()=>{
+
+const canvas = document.createElement("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = img.width;
+canvas.height = img.height;
+
+ctx.drawImage(img,0,0);
+
+const target = parseInt(targetSize.value);
+
+let quality = 0.9;
+
+let result = canvas.toDataURL("image/jpeg",quality);
+
+while(result.length/1024 > target && quality > 0.1){
+
+quality -= 0.05;
+
+result = canvas.toDataURL("image/jpeg",quality);
+
+}
+
+const link = document.createElement("a");
+
+link.download = "Compressed_Image.jpg";
+
+link.href = result;
+
+link.click();
+
+setStatus("Compressed Successfully");
+
+};
+
+img.src = ev.target.result;
+
+};
+
+reader.readAsDataURL(window.compressFile);
+
+}
+
+bgInput.onchange = e=>{
+
+const file = e.target.files[0];
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = ev=>{
+
+bgImage = new Image();
+
+bgImage.onload = ()=>{
+
+bgArea.classList.remove("hidden");
+
+bgPreview.src = ev.target.result;
+
+whiteBackground();
+
+};
+
+bgImage.src = ev.target.result;
+
+};
+
+reader.readAsDataURL(file);
+
+};
+
+function whiteBackground(){
+
+if(!bgImage) return;
+
+const canvas = bgCanvas;
+const ctx = canvas.getContext("2d");
+
+ctx.fillStyle="white";
+ctx.fillRect(0,0,500,500);
+
+const scale = Math.min(
+500/bgImage.width,
+500/bgImage.height
+);
+
+const w = bgImage.width * scale;
+const h = bgImage.height * scale;
+
+ctx.drawImage(
+bgImage,
+(500-w)/2,
+(500-h)/2,
+w,h
+);
+
+setStatus("White Background Ready");
+
+}
+
+function downloadBG(){
+
+const link = document.createElement("a");
+
+link.download = "White_Background.jpg";
+
+link.href = bgCanvas.toDataURL("image/jpeg",0.95);
+
+link.click();
+
+}
+
+showTab(0);
+
+</script>
+
+</body>
+</html>
